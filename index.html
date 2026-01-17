@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Százalékszámítás Gyakorló</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            background-color: #f0fff4;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 10c0-5 5-5 5 0s-5 5-5 0zM35 15c5 0 5 5 0 5s-5-5 0-5zM25 15c-5 0-5 5 0 5s5-5 0-5zM30 20c0 5-5 5-5 0s5-5 5 0z' fill='%239ae6b4' fill-opacity='0.4'/%3E%3Cpath d='M10 40c0-2 2-2 2 0s-2 2-2 0z' fill='%2368d391' fill-opacity='0.3'/%3E%3C/svg%3E");
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .flower-icon {
+            position: relative;
+            width: 32px;
+            height: 32px;
+            margin: 0 4px;
+            transition: all 0.5s ease;
+        }
+        .petal {
+            position: absolute;
+            background: #f6ad55;
+            width: 12px;
+            height: 12px;
+            border-radius: 50% 50% 0 50%;
+            top: 4px;
+            left: 10px;
+            transform-origin: bottom center;
+        }
+        .petal:nth-child(2) { transform: rotate(72deg); }
+        .petal:nth-child(3) { transform: rotate(144deg); }
+        .petal:nth-child(4) { transform: rotate(216deg); }
+        .petal:nth-child(5) { transform: rotate(288deg); }
+        .flower-center {
+            position: absolute;
+            background: #fff;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            top: 11px;
+            left: 11px;
+            z-index: 2;
+            border: 1px solid #ed8936;
+        }
+        .flower-icon.lost {
+            filter: grayscale(1) opacity(0.2);
+            transform: scale(0.7) rotate(20deg);
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+        }
+        
+        .hint-box {
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="game-container" class="max-w-md w-full card shadow-2xl rounded-3xl p-6 border-4 border-green-200 relative">
+        
+        <!-- Home Button -->
+        <button onclick="resetToHome()" class="absolute top-6 left-6 text-green-700 hover:text-green-500 transition p-2 bg-white rounded-full shadow-sm" title="Főoldal">
+            <i data-lucide="home" class="w-5 h-5"></i>
+        </button>
+
+        <!-- Header / Stats -->
+        <div class="flex justify-between items-center mb-6 mt-10">
+            <div id="lives-container" class="flex items-center">
+                <!-- Flowers will be injected here -->
+            </div>
+            <div class="text-right text-green-800 font-bold">
+                <div id="stat-ratio" class="text-lg leading-none">0 / 0</div>
+                <div id="stat-percent" class="text-xs opacity-75">0%</div>
+            </div>
+        </div>
+
+        <!-- Level Selector -->
+        <div id="setup-screen">
+            <h1 class="text-3xl font-bold text-green-700 text-center mb-8">Százalékszámítás</h1>
+            
+            <div class="space-y-4">
+                <button onclick="startGame(1)" class="w-full py-5 bg-green-400 hover:bg-green-500 text-white rounded-2xl font-bold transition transform hover:scale-[1.02] shadow-lg flex flex-col items-center">
+                    <span>Alapozó szint</span>
+                    <span class="text-xs font-normal opacity-90">Kerek számok, egyszerűbb százalékok</span>
+                </button>
+                <button onclick="startGame(2)" class="w-full py-5 bg-orange-400 hover:bg-orange-500 text-white rounded-2xl font-bold transition transform hover:scale-[1.02] shadow-lg flex flex-col items-center">
+                    <span>Haladó szint</span>
+                    <span class="text-xs font-normal opacity-90">Összetett számok és tizedesek</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Question Screen -->
+        <div id="question-screen" class="hidden">
+            <div class="text-center mb-6">
+                <span id="level-badge" class="px-4 py-1 rounded-full text-xs font-bold uppercase tracking-widest mb-4 inline-block shadow-sm"></span>
+                <h2 id="question-text" class="text-xl font-semibold text-gray-800 mt-2 min-h-[4rem] flex items-center justify-center px-2"></h2>
+            </div>
+
+            <div class="mb-4 relative">
+                <input type="text" id="answer-input" autocomplete="off" class="w-full p-4 text-3xl text-center border-2 border-green-100 rounded-2xl focus:border-green-500 focus:ring-4 focus:ring-green-50 outline-none transition-all" placeholder="Válasz...">
+            </div>
+
+            <div class="grid grid-cols-4 gap-3 mb-6">
+                <button onclick="checkAnswer()" class="col-span-3 py-4 bg-indigo-500 hover:bg-indigo-600 text-white rounded-2xl font-bold shadow-md transition active:scale-95">
+                    Ellenőrzés
+                </button>
+                <button onclick="toggleHint()" class="col-span-1 flex items-center justify-center bg-yellow-100 hover:bg-yellow-200 text-yellow-700 rounded-2xl border-2 border-yellow-200 transition" title="Segítség">
+                    <i data-lucide="lightbulb" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <!-- Hint Box -->
+            <div id="hint-box" class="hidden mb-6 p-4 bg-blue-50 border-2 border-blue-100 rounded-xl text-sm text-blue-800 leading-relaxed shadow-inner italic">
+                <!-- Hint text injected here -->
+            </div>
+            
+            <div id="feedback" class="text-center h-8 font-bold text-lg"></div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="result-screen" class="hidden text-center py-6">
+            <h2 id="result-title" class="text-3xl font-bold mb-4 text-green-800">Szép volt!</h2>
+            <div class="text-7xl mb-6" id="final-emoji">🌸</div>
+            <p class="text-lg mb-2 text-gray-600">A mai eredményed:</p>
+            <div id="final-stats" class="text-3xl font-bold text-green-600 mb-8 underline decoration-green-200 underline-offset-8">0 / 0 (0%)</div>
+            <button onclick="resetToHome()" class="w-full py-4 bg-green-500 hover:bg-green-600 text-white rounded-2xl font-bold shadow-lg transition active:scale-95">Újrakezdés</button>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        let gameState = {
+            lives: 5,
+            correct: 0,
+            total: 0,
+            currentAnswer: null,
+            currentType: 0, 
+            level: 1,
+            isGameOver: false,
+            // Track current data for hints
+            currentBase: 0,
+            currentPercent: 0,
+            currentValue: 0
+        };
+
+        function fmt(num) {
+            return num.toString().replace('.', ',');
+        }
+
+        function nakNek(num) {
+            const s = Math.floor(num).toString();
+            const lastDigit = s[s.length - 1];
+            const map = {
+                '0': 'nak', '1': 'nek', '2': 'nek', '3': 'nak', '4': 'nek', 
+                '5': 'nek', '6': 'nak', '7': 'nek', '8': 'nak', '9': 'nek'
+            };
+            if (s.endsWith('10')) return 'nek';
+            if (s.endsWith('20')) return 'nak';
+            if (s.endsWith('30')) return 'nak';
+            if (s.endsWith('40')) return 'nek';
+            if (s.endsWith('50')) return 'nek';
+            if (s.endsWith('60')) return 'nak';
+            if (s.endsWith('70')) return 'nek';
+            if (s.endsWith('80')) return 'nak';
+            if (s.endsWith('90')) return 'nek';
+            if (s.endsWith('00')) return 'nak';
+            return map[lastDigit] || 'nak';
+        }
+
+        function updateUI() {
+            const livesContainer = document.getElementById('lives-container');
+            livesContainer.innerHTML = '';
+            for (let i = 0; i < 5; i++) {
+                const flower = document.createElement('div');
+                flower.className = `flower-icon ${i >= gameState.lives ? 'lost' : ''}`;
+                flower.innerHTML = `
+                    <div class="petal"></div><div class="petal"></div><div class="petal"></div>
+                    <div class="petal"></div><div class="petal"></div><div class="flower-center"></div>
+                `;
+                livesContainer.appendChild(flower);
+            }
+
+            document.getElementById('stat-ratio').innerText = `${gameState.correct} / ${gameState.total}`;
+            const percent = gameState.total === 0 ? 0 : Math.round((gameState.correct / gameState.total) * 100);
+            document.getElementById('stat-percent').innerText = `${percent}%`;
+        }
+
+        function toggleHint() {
+            const hintBox = document.getElementById('hint-box');
+            if (hintBox.classList.contains('hidden')) {
+                let hintText = "";
+                const b = fmt(gameState.currentBase);
+                const p = fmt(gameState.currentPercent);
+                const v = fmt(gameState.currentValue);
+
+                switch(gameState.currentType) {
+                    case 0: // Érték
+                        const onePercent = Math.round((gameState.currentBase / 100) * 100) / 100;
+                        hintText = `Segítség: Először számold ki az 1%-ot! A(z) ${b} 1%-a: ${fmt(onePercent)}. Ezt szorozd meg ${p}-szal/szel.`; 
+                        break;
+                    case 1: // Láb
+                        const ratio = Math.round((gameState.currentValue / gameState.currentBase) * 1000) / 1000;
+                        hintText = `Segítség: Nézd meg, hányszorosa a(z) ${v} a(z) ${b}-nak/nek! Oszd el: ${v} ÷ ${b} = ${fmt(ratio)}. Az eredményt szorozd meg 100-zal.`;
+                        break;
+                    case 2: // Alap
+                        const onePercentValue = Math.round((gameState.currentValue / gameState.currentPercent) * 100) / 100;
+                        hintText = `Segítség: Ha a(z) ${p}% az pontosan ${v}, akkor az 1% értéke: ${v} ÷ ${p} = ${fmt(onePercentValue)}. Ezt szorozd meg 100-zal, hogy megkapd a 100%-ot!`;
+                        break;
+                }
+                hintBox.innerText = hintText;
+                hintBox.classList.remove('hidden');
+            } else {
+                hintBox.classList.add('hidden');
+            }
+        }
+
+        function startGame(level) {
+            gameState.level = level;
+            gameState.lives = 5;
+            gameState.correct = 0;
+            gameState.total = 0;
+            gameState.isGameOver = false;
+
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('question-screen').classList.remove('hidden');
+
+            const badge = document.getElementById('level-badge');
+            if(level === 1) { 
+                badge.innerText = 'Alapozó'; 
+                badge.className = 'px-4 py-1 rounded-full text-xs font-bold uppercase tracking-widest mb-4 inline-block bg-green-100 text-green-700 border border-green-200';
+            } else { 
+                badge.innerText = 'Haladó'; 
+                badge.className = 'px-4 py-1 rounded-full text-xs font-bold uppercase tracking-widest mb-4 inline-block bg-orange-100 text-orange-700 border border-orange-200';
+            }
+
+            nextQuestion();
+            updateUI();
+        }
+
+        function generateQuestion() {
+            let base, percent, value, answer, qText;
+            const taskType = Math.floor(Math.random() * 3);
+            gameState.currentType = taskType;
+
+            if (gameState.level === 1) {
+                const simplePercents = [10, 20, 25, 50, 75, 100];
+                percent = simplePercents[Math.floor(Math.random() * simplePercents.length)];
+                base = (Math.floor(Math.random() * 10) + 1) * 20;
+                value = (base * percent) / 100;
+
+                if (taskType === 0) {
+                    qText = `Mennyi a(z) ${fmt(base)} ${percent}%-a?`;
+                    answer = value;
+                } else if (taskType === 1) {
+                    qText = `Hány százaléka a(z) ${fmt(base)}-${nakNek(base)} a(z) ${fmt(value)}?`;
+                    answer = percent;
+                } else {
+                    qText = `Melyik számnak a(z) ${percent}%-a a(z) ${fmt(value)}?`;
+                    answer = base;
+                }
+            } 
+            else {
+                percent = (Math.floor(Math.random() * 18) + 1) * 5; 
+                base = Math.floor(Math.random() * 300) + 12;
+                value = Math.round(((base * percent) / 100) * 100) / 100;
+
+                if (taskType === 0) {
+                    qText = `Számítsd ki a(z) ${fmt(base)} ${percent}%-át!`;
+                    answer = value;
+                } else if (taskType === 1) {
+                    let cp = Math.floor(Math.random() * 45) + 2;
+                    let cb = (Math.floor(Math.random() * 20) + 5) * 4;
+                    let cv = Math.round(((cb * cp) / 100) * 100) / 100;
+                    percent = cp; base = cb; value = cv;
+                    qText = `A(z) ${fmt(cb)}-${nakNek(cb)} hány százaléka a(z) ${fmt(cv)}?`;
+                    answer = cp;
+                } else {
+                    let cp = (Math.floor(Math.random() * 12) + 2) * 5;
+                    let cb = Math.floor(Math.random() * 200) + 20;
+                    let cv = Math.round(((cb * cp) / 100) * 100) / 100;
+                    percent = cp; base = cb; value = cv;
+                    qText = `Melyik számnak a(z) ${cp}%-a a(z) ${fmt(cv)}?`;
+                    answer = cb;
+                }
+            }
+
+            gameState.currentBase = base;
+            gameState.currentPercent = percent;
+            gameState.currentValue = value;
+
+            return { text: qText, answer: Math.round(answer * 100) / 100 };
+        }
+
+        function nextQuestion() {
+            const q = generateQuestion();
+            gameState.currentAnswer = q.answer;
+            document.getElementById('question-text').innerText = q.text;
+            document.getElementById('answer-input').value = '';
+            document.getElementById('feedback').innerText = '';
+            document.getElementById('hint-box').classList.add('hidden');
+            document.getElementById('answer-input').focus();
+        }
+
+        function checkAnswer() {
+            if (gameState.isGameOver) return;
+
+            const inputVal = document.getElementById('answer-input').value;
+            const userInputRaw = inputVal.replace(',', '.').trim();
+            const userInput = parseFloat(userInputRaw);
+            const feedback = document.getElementById('feedback');
+
+            if (inputVal === "" || isNaN(userInput)) return;
+
+            gameState.total++;
+
+            if (Math.abs(userInput - gameState.currentAnswer) < 0.01) {
+                gameState.correct++;
+                feedback.innerText = "Ügyes! Helyes válasz! 🌟";
+                feedback.className = "text-center h-8 font-bold text-green-600 animate-pulse";
+                setTimeout(nextQuestion, 1200);
+            } else {
+                gameState.lives--;
+                feedback.innerText = `Sajnos nem. A helyes: ${fmt(gameState.currentAnswer)}`;
+                feedback.className = "text-center h-8 font-bold text-red-500";
+                
+                if (gameState.lives <= 0) {
+                    setTimeout(endGame, 1500);
+                } else {
+                    setTimeout(nextQuestion, 2000);
+                }
+            }
+            updateUI();
+        }
+
+        function endGame() {
+            gameState.isGameOver = true;
+            document.getElementById('question-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            const percent = gameState.total === 0 ? 0 : Math.round((gameState.correct / gameState.total) * 100);
+            document.getElementById('final-stats').innerText = `${gameState.correct} / ${gameState.total} (${percent}%)`;
+            
+            const title = document.getElementById('result-title');
+            const emoji = document.getElementById('final-emoji');
+
+            if (percent >= 85) { title.innerText = "Profi vagy!"; emoji.innerText = "🥇"; }
+            else if (percent >= 60) { title.innerText = "Szép munka!"; emoji.innerText = "🌸"; }
+            else { title.innerText = "Gyakorolj még!"; emoji.innerText = "🌱"; }
+        }
+
+        function resetToHome() {
+            gameState.isGameOver = true;
+            document.getElementById('question-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('setup-screen').classList.remove('hidden');
+            gameState.correct = 0;
+            gameState.total = 0;
+            gameState.lives = 5;
+            updateUI();
+        }
+
+        document.getElementById('answer-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') checkAnswer();
+        });
+
+        updateUI();
+    </script>
+</body>
+</html>
